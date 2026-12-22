@@ -116,8 +116,10 @@ const [userName, setUserName] = useState('');
 const [email, setEmail] = useState('');
 const [password, setPassword] = useState('');
 const [search, setSearch] = useState('');
+const [sortOption, setSortOption] = useState('newest');
 const [selectedCategory, setSelectedCategory] = useState('All');
 const [products, setProducts] = useState([]);
+const [stockQuantityInputs, setStockQuantityInputs] = useState({});
 const [favourites, setFavourites] = useState([]);
 const [selectedProduct, setSelectedProduct] = useState(null);
 const [selectedProductImageIndex, setSelectedProductImageIndex] = useState(0);
@@ -133,6 +135,8 @@ const [productName, setProductName] = useState('');
 const [productPrice, setProductPrice] = useState('');
 const [productDescription, setProductDescription] = useState('');
 const [productCategory, setProductCategory] = useState('Clothing & Fashion');
+const [productAvailability, setProductAvailability] = useState('In Stock');
+const [productQuantity, setProductQuantity] = useState('1');
 const [productImage, setProductImage] = useState(null);
 const [productImages, setProductImages] = useState([]);
 const [editingImageIndex, setEditingImageIndex] = useState(0);
@@ -316,6 +320,9 @@ if (!cropPanResponder.current) {
 }
 
 const [messages, setMessages] = useState([]);
+const [orders, setOrders] = useState([]);
+const [orderQuantity, setOrderQuantity] = useState('1');
+const [orderFulfilment, setOrderFulfilment] = useState('Collection');
 const [currentUser, setCurrentUser] = useState(null);
 useEffect(() => {
   if (!currentUser) return;
@@ -814,6 +821,7 @@ const addProduct = () => {
 
   const newProduct = {
     id: Date.now().toString(),
+    createdAt: Date.now(),
 
     image: savedImages[0] || null,
     images: savedImages,
@@ -821,7 +829,14 @@ const addProduct = () => {
     name: productName.trim(),
     price: productPrice.trim(),
     category: productCategory,
+    quantity: Number(productQuantity) || 0,
 
+availability:
+  Number(productQuantity) === 0
+    ? 'Out of Stock'
+    : Number(productQuantity) <= 5
+      ? 'Limited Stock'
+      : 'In Stock',
     description:
       productDescription.trim() ||
       'Contact the seller for details.',
@@ -850,6 +865,7 @@ sellerDescription:
   setProductImage(null);
   setProductImages([]);
   setEditingImageIndex(0);
+  setProductQuantity('1');
 
   setScreen('home');
 
@@ -874,7 +890,50 @@ sellerDescription:
       'Enquiry created',
       'Your enquiry is saved on this device for this demonstration.'
     );
+    };
+
+  const placeOrder = (product) => {
+    const quantity = Number(orderQuantity);
+
+    if (!Number.isInteger(quantity) || quantity <= 0) {
+      showNotice('Invalid quantity', 'Enter a valid order quantity.');
+      return;
+    }
+
+    if (
+      product.quantity !== undefined &&
+      quantity > product.quantity
+    ) {
+      showNotice(
+        'Insufficient stock',
+        'The available quantity is ' + product.quantity + '.'
+      );
+      return;
+    }
+
+    const newOrder = {
+      id: Date.now().toString(),
+      productId: product.id,
+      product: product.name,
+      seller: product.seller,
+      buyer: currentUser?.name || 'ZimMarket Buyer',
+      quantity: quantity,
+      unitPrice: product.price,
+      fulfilment: orderFulfilment,
+      status: 'Pending',
+      createdAt: Date.now(),
+    };
+
+    setOrders((previous) => [newOrder, ...previous]);
+
+    setOrderQuantity('1');
+
+    showNotice(
+      'Order submitted',
+      'Your order has been sent to the seller.'
+    );
   };
+
   const contactBusiness = () => {
   if (!viewedBusiness) return;
 
@@ -1476,6 +1535,37 @@ entering={FadeIn.duration(180)}
                       <Text style={styles.productLocation}>
                         📍 {product.location}
                       </Text>
+                     <View
+  style={{
+    alignSelf: 'flex-start',
+    marginTop: 7,
+    marginBottom: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 15,
+    backgroundColor:
+      (product.availability || 'In Stock') === 'Out of Stock'
+        ? '#FDEAEA'
+        : (product.availability || 'In Stock') === 'Limited Stock'
+          ? '#FFF3D6'
+          : '#EAF4ED',
+  }}
+>
+  <Text
+    style={{
+      fontSize: 10,
+      fontWeight: 'bold',
+      color:
+        (product.availability || 'In Stock') === 'Out of Stock'
+          ? '#C62828'
+          : (product.availability || 'In Stock') === 'Limited Stock'
+            ? '#A66A00'
+            : '#16834A',
+    }}
+  >
+    {product.availability || 'In Stock'}
+  </Text>
+</View> 
 
                       <View style={styles.productActions}>
                         <TouchableOpacity
@@ -1511,7 +1601,7 @@ entering={FadeIn.duration(180)}
             <View style={styles.bottomSpacing} />
           </ScrollView>
 
-          <View style={styles.bottomNav}>
+                <View style={styles.bottomNav}>
             <TouchableOpacity
               style={styles.navItem}
               onPress={() => goTo('home')}
@@ -1522,29 +1612,25 @@ entering={FadeIn.duration(180)}
 
             <TouchableOpacity
               style={styles.navItem}
-              onPress={() => goTo('favourites')}
+              onPress={() =>
+                goTo(
+                  (currentUser?.type || accountType) === 'Buyer'
+                    ? 'myOrders'
+                    : 'orders'
+                )
+              }
             >
-              <Text style={styles.navEmoji}>❤️</Text>
-              <Text style={styles.navText}>Saved</Text>
+              <Text style={styles.navEmoji}>📦</Text>
+              <Text style={styles.navText}>Orders</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={styles.navItem}
-              onPress={() => goTo('messages')}
+              onPress={() => goTo('profile')}
             >
-              <Text style={styles.navEmoji}>💬</Text>
-              <Text style={styles.navText}>Messages</Text>
+              <Text style={styles.navEmoji}>👤</Text>
+              <Text style={styles.navText}>My Profile</Text>
             </TouchableOpacity>
-
-            {accountType !== 'Buyer' && (
-              <TouchableOpacity
-                style={styles.navItem}
-                onPress={() => goTo('dashboard')}
-              >
-                <Text style={styles.navEmoji}>📊</Text>
-                <Text style={styles.navText}>Business</Text>
-              </TouchableOpacity>
-            )}
           </View>
         </View>
       ) : screen === 'product' ? (
@@ -1863,6 +1949,37 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
     📍 {selectedProduct.location}
   </Text>
 </View>
+              <View
+  style={{
+    alignSelf: 'flex-start',
+    marginTop: 12,
+    marginBottom: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    backgroundColor:
+      (selectedProduct.availability || 'In Stock') === 'Out of Stock'
+        ? '#FDEAEA'
+        : (selectedProduct.availability || 'In Stock') === 'Limited Stock'
+          ? '#FFF3D6'
+          : '#EAF4ED',
+  }}
+>
+  <Text
+    style={{
+      fontSize: 13,
+      fontWeight: 'bold',
+      color:
+        (selectedProduct.availability || 'In Stock') === 'Out of Stock'
+          ? '#C62828'
+          : (selectedProduct.availability || 'In Stock') === 'Limited Stock'
+            ? '#A66A00'
+            : '#16834A',
+    }}
+  >
+    ● {selectedProduct.availability || 'In Stock'}
+  </Text>
+</View>
 
               <TouchableOpacity
   onPress={() => sendMessage(selectedProduct)}
@@ -1886,6 +2003,88 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
     💬 Contact Seller
   </Text>
 </TouchableOpacity>
+
+<View
+  style={{
+    backgroundColor: '#F3F8F4',
+    padding: 15,
+    borderRadius: 14,
+    marginBottom: 15,
+  }}
+>
+  <Text style={{ fontSize: 17, fontWeight: 'bold', marginBottom: 12 }}>
+    Place an Order
+  </Text>
+
+  <Text style={{ marginBottom: 6, fontWeight: '600' }}>
+    Quantity
+  </Text>
+
+  <TextInput
+    value={orderQuantity}
+    onChangeText={(value) =>
+      setOrderQuantity(value.replace(/[^0-9]/g, ''))
+    }
+    keyboardType="numeric"
+    placeholder="Enter quantity"
+    style={{
+      backgroundColor: '#FFFFFF',
+      borderWidth: 1,
+      borderColor: '#CCCCCC',
+      borderRadius: 10,
+      padding: 12,
+      marginBottom: 12,
+    }}
+  />
+
+  <Text style={{ marginBottom: 8, fontWeight: '600' }}>
+    Fulfilment Method
+  </Text>
+
+  <View style={{ flexDirection: 'row', marginBottom: 15 }}>
+    {['Collection', 'Delivery'].map((method) => (
+      <TouchableOpacity
+        key={method}
+        onPress={() => setOrderFulfilment(method)}
+        style={{
+          flex: 1,
+          padding: 11,
+          borderRadius: 10,
+          marginRight: method === 'Collection' ? 8 : 0,
+          backgroundColor:
+            orderFulfilment === method ? '#16834A' : '#FFFFFF',
+          borderWidth: 1,
+          borderColor: '#16834A',
+          alignItems: 'center',
+        }}
+      >
+        <Text
+          style={{
+            color: orderFulfilment === method ? '#FFFFFF' : '#16834A',
+            fontWeight: 'bold',
+          }}
+        >
+          {method}
+        </Text>
+      </TouchableOpacity>
+    ))}
+  </View>
+
+  <TouchableOpacity
+    onPress={() => placeOrder(selectedProduct)}
+    style={{
+      backgroundColor: '#16834A',
+      padding: 15,
+      borderRadius: 12,
+      alignItems: 'center',
+    }}
+  >
+    <Text style={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: 16 }}>
+      Place Order
+    </Text>
+  </TouchableOpacity>
+</View>
+
 {!productOpenedFromBusinessProfile && (
   <View style={{ marginBottom: 12 }}>
     {button(
@@ -1919,7 +2118,7 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
   >
     {favourites.includes(selectedProduct.id)
       ? '❤️ Remove from Favourites'
-      : '🤍 Save to Favourites'}
+      : '💙 Save to Favourites'}
   </Text>
 </TouchableOpacity>
 {productOpenedFromBusinessProfile && (
@@ -2040,6 +2239,49 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
               </Text>
               <Text style={styles.statLabel}>Saved items</Text>
             </View>
+                    </View>
+
+          <View style={styles.statsRow}>
+            <View style={styles.statCard}>
+              <Text style={styles.statNumber}>
+                {orders.filter(
+                  (order) =>
+                    order.seller ===
+                    (currentUser?.business ||
+                      currentUser?.name ||
+                      'ZimMarket Seller')
+                ).length}
+              </Text>
+              <Text style={styles.statLabel}>Total Orders</Text>
+            </View>
+
+            <View style={styles.statCard}>
+              <Text style={styles.statNumber}>
+                {orders.filter(
+                  (order) =>
+                    order.seller ===
+                      (currentUser?.business ||
+                        currentUser?.name ||
+                        'ZimMarket Seller') &&
+                    order.status === 'Pending'
+                ).length}
+              </Text>
+              <Text style={styles.statLabel}>Pending</Text>
+            </View>
+
+            <View style={styles.statCard}>
+              <Text style={styles.statNumber}>
+                {orders.filter(
+                  (order) =>
+                    order.seller ===
+                      (currentUser?.business ||
+                        currentUser?.name ||
+                        'ZimMarket Seller') &&
+                    order.status === 'Completed'
+                ).length}
+              </Text>
+              <Text style={styles.statLabel}>Completed</Text>
+            </View>
           </View>
 
           {button(
@@ -2047,7 +2289,14 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
             () => goTo('addProduct'),
             true
           )}
-
+          {button(
+            '📦 Manage Customer Orders',
+            () => goTo('orders')
+          )}
+                    {button(
+            '📜 Order History',
+            () => goTo('orderHistory')
+          )}
           {button(
             '💬 View Enquiries',
             () => goTo('messages')
@@ -2057,6 +2306,169 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
             '🏪 Business Profile',
             () => goTo('profile')
           )}
+         <View style={{ marginTop: 20, marginBottom: 12 }}>
+  <Text
+    style={{
+      fontSize: 19,
+      fontWeight: 'bold',
+      color: '#26352B',
+      marginBottom: 12,
+    }}
+  >
+    📦 My Products
+  </Text>
+
+  {products.filter(
+    (product) =>
+      product.seller ===
+      (currentUser?.business ||
+        currentUser?.name ||
+        'ZimMarket Seller')
+  ).length === 0 ? (
+    <Text style={{ color: '#68756E', paddingVertical: 15 }}>
+      You haven't added any products yet.
+    </Text>
+  ) : (
+    products
+      .filter(
+        (product) =>
+          product.seller ===
+          (currentUser?.business ||
+            currentUser?.name ||
+            'ZimMarket Seller')
+      )
+      .map((product) => (
+        <View
+          key={product.id}
+          style={{
+            backgroundColor: '#FFFFFF',
+            padding: 13,
+            borderRadius: 12,
+            marginBottom: 12,
+            elevation: 2,
+          }}
+        >
+          <Text style={styles.productName}>
+            {product.name}
+          </Text>
+
+          <Text style={styles.productPrice}>
+            US${product.price}
+          </Text>
+
+          <Text style={styles.accountDetail}>
+            Availability: {product.availability || 'In Stock'}
+          </Text>
+          <Text
+  style={{
+    fontSize: 13,
+    color: '#58665F',
+    marginTop: 5,
+  }}
+>
+  Quantity Available: {product.quantity ?? 'Not set'}
+</Text>
+          {product.quantity === 0 ? (
+  <Text
+    style={{
+      color: '#C62828',
+      backgroundColor: '#FDEAEA',
+      padding: 8,
+      borderRadius: 8,
+      fontSize: 12,
+      fontWeight: 'bold',
+      marginTop: 8,
+    }}
+  >
+    ⚠️ OUT OF STOCK — Restock required
+  </Text>
+) : product.quantity <= 5 ? (
+  <Text
+    style={{
+      color: '#A66A00',
+      backgroundColor: '#FFF3D6',
+      padding: 8,
+      borderRadius: 8,
+      fontSize: 12,
+      fontWeight: 'bold',
+      marginTop: 8,
+    }}
+  >
+    ⚠️ LOW STOCK — Consider restocking
+  </Text>
+) : null}
+
+          <View style={{ marginTop: 10 }}>
+  <TextInput
+    value={
+      stockQuantityInputs[product.id] ??
+      String(product.quantity ?? 1)
+    }
+    onChangeText={(value) =>
+      setStockQuantityInputs((previous) => ({
+        ...previous,
+        [product.id]: value.replace(/[^0-9]/g, ''),
+      }))
+    }
+    placeholder="Enter quantity"
+    keyboardType="numeric"
+    style={{
+      backgroundColor: '#F5F8F6',
+      borderWidth: 1,
+      borderColor: '#DCE8DF',
+      borderRadius: 10,
+      padding: 11,
+      fontSize: 14,
+    }}
+  />
+
+  <TouchableOpacity
+    onPress={() => {
+      const rawQuantity =
+        stockQuantityInputs[product.id] ??
+        String(product.quantity ?? 1);
+
+      if (rawQuantity.trim() === '') {
+        Alert.alert('Invalid quantity', 'Enter a quantity first.');
+        return;
+      }
+
+      const quantity = Number(rawQuantity);
+
+      const availability =
+        quantity === 0
+          ? 'Out of Stock'
+          : quantity <= 5
+            ? 'Limited Stock'
+            : 'In Stock';
+
+      setProducts((previous) =>
+        previous.map((item) =>
+          item.id === product.id
+            ? { ...item, quantity, availability }
+            : item
+        )
+      );
+
+      Alert.alert('Stock Updated', 'Product quantity has been updated.');
+    }}
+    style={{
+      backgroundColor: '#16834A',
+      paddingVertical: 11,
+      borderRadius: 10,
+      alignItems: 'center',
+      marginTop: 9,
+    }}
+  >
+    <Text style={{ color: '#FFFFFF', fontWeight: 'bold' }}>
+      Save Quantity
+    </Text>
+  </TouchableOpacity>
+</View>
+        </View>
+      ))
+  )}
+</View> 
 
           {button(
             '⬅️ Back to Marketplace',
@@ -2337,6 +2749,87 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
                 </TouchableOpacity>
               ))}
           </ScrollView>
+          <Text
+  style={{
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#26352B',
+    marginTop: 18,
+    marginBottom: 10,
+  }}
+>
+  Product Availability
+</Text>
+
+<View
+  style={{
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  }}
+>
+  {[
+    'In Stock',
+    'Limited Stock',
+    'Out of Stock',
+  ].map((status) => (
+    <TouchableOpacity
+      key={status}
+      onPress={() => setProductAvailability(status)}
+      style={{
+        paddingVertical: 10,
+        paddingHorizontal: 13,
+        borderRadius: 20,
+        backgroundColor:
+          productAvailability === status
+            ? '#16834A'
+            : '#EAF4ED',
+      }}
+    >
+      <Text
+        style={{
+          color:
+            productAvailability === status
+              ? '#FFFFFF'
+              : '#16834A',
+          fontWeight: 'bold',
+          fontSize: 12,
+        }}
+      >
+        {status}
+      </Text>
+    </TouchableOpacity>
+  ))}
+</View>
+          <Text
+  style={{
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#26352B',
+    marginTop: 18,
+    marginBottom: 10,
+  }}
+>
+  Available Quantity
+</Text>
+
+<TextInput
+  value={productQuantity}
+  onChangeText={(value) =>
+    setProductQuantity(value.replace(/[^0-9]/g, ''))
+  }
+  placeholder="Enter available quantity"
+  keyboardType="numeric"
+  style={{
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#DCE8DF',
+    borderRadius: 12,
+    padding: 14,
+    fontSize: 15,
+    marginBottom: 12,
+  }}
+/>
 
           {input(
             'Product description',
@@ -2360,7 +2853,426 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
             () => goTo('dashboard')
           )}
         </ScrollView>
-      ) : screen === 'messages' ? (
+    ) : screen === 'orders' ? (
+<ScrollView contentContainerStyle={styles.page}>
+{heading(
+'Customer Orders',
+'Manage orders received from your customers.'
+)}
+
+{orders.filter(
+  (order) =>
+    order.seller ===
+    (currentUser?.business ||
+      currentUser?.name ||
+      'ZimMarket Seller')
+).length === 0 ? (
+  <View style={styles.emptyState}>
+    <Text style={styles.emptyEmoji}>📦</Text>
+    <Text style={styles.emptyTitle}>
+      No orders yet
+    </Text>
+    <Text style={styles.emptyDescription}>
+      Customer orders will appear here when buyers place them.
+    </Text>
+  </View>
+) : (
+  orders
+    .filter(
+      (order) =>
+        order.seller ===
+        (currentUser?.business ||
+          currentUser?.name ||
+          'ZimMarket Seller')
+    )
+    .map((order) => (
+      <View
+        key={order.id}
+        style={{
+          backgroundColor: '#FFFFFF',
+          padding: 15,
+          borderRadius: 14,
+          marginBottom: 14,
+          elevation: 2,
+        }}
+      >
+        <Text style={styles.productName}>
+          {order.product}
+        </Text>
+
+        <Text style={styles.accountDetail}>
+          Buyer: {order.buyer}
+        </Text>
+
+        <Text style={styles.accountDetail}>
+          Quantity: {order.quantity}
+        </Text>
+
+        <Text style={styles.accountDetail}>
+          Fulfilment: {order.fulfilment}
+        </Text>
+
+        <Text style={styles.accountDetail}>
+          Status: {order.status}
+        </Text>
+
+     {order.status === 'Pending' && (
+  <>
+   {button('✓ Accept Order', () => {
+  const stockedProduct = products.find(
+    (product) => product.id === order.productId
+  );
+
+  if (
+    stockedProduct &&
+    stockedProduct.quantity !== undefined
+  ) {
+    if (stockedProduct.quantity < order.quantity) {
+      showNotice(
+        'Insufficient Stock',
+        'There is not enough stock to accept this order.'
+      );
+      return;
+    }
+
+    setProducts((previous) =>
+      previous.map((product) =>
+        product.id === order.productId
+          ? {
+              ...product,
+              quantity: product.quantity - order.quantity,
+              availability:
+                product.quantity - order.quantity === 0
+                  ? 'Out of Stock'
+                  : product.quantity - order.quantity <= 5
+                    ? 'Limited Stock'
+                    : 'In Stock',
+            }
+          : product
+      )
+    );
+  }
+
+  setOrders((previous) =>
+    previous.map((item) =>
+      item.id === order.id
+        ? {
+    ...item,
+    status: 'Accepted',
+    stockDeducted: Boolean(
+      stockedProduct &&
+      stockedProduct.quantity !== undefined
+    ),
+  }
+        : item
+    )
+  );
+
+  showNotice(
+    'Order Accepted',
+    'The order was accepted and stock was updated.'
+  );
+})} 
+
+    {button('✕ Reject Order', () =>
+      setOrders((previous) =>
+        previous.map((item) =>
+          item.id === order.id
+            ? { ...item, status: 'Cancelled' }
+            : item
+        )
+      )
+    )}
+  </>
+)}
+
+        {order.status === 'Accepted' &&
+          button('Start Processing', () =>
+            setOrders((previous) =>
+              previous.map((item) =>
+                item.id === order.id
+                  ? {
+    ...item,
+    status: 'Accepted',
+    stockDeducted: Boolean(
+      stockedProduct &&
+      stockedProduct.quantity !== undefined
+    ),
+  }
+                  : item
+              )
+            )
+          )}
+
+        {order.status === 'Processing' &&
+          button(
+            order.fulfilment === 'Collection'
+              ? 'Ready for Collection'
+              : 'Mark Completed',
+            () =>
+              setOrders((previous) =>
+                previous.map((item) =>
+                  item.id === order.id
+                    ? {
+                        ...item,
+                        status:
+                          order.fulfilment === 'Collection'
+                            ? 'Ready for Collection'
+                            : 'Completed',
+                      }
+                    : item
+                )
+              )
+          )}
+
+        {order.status === 'Ready for Collection' &&
+          button('Mark Completed', () =>
+            setOrders((previous) =>
+              previous.map((item) =>
+                item.id === order.id
+                  ? { ...item, status: 'Completed' }
+                  : item
+              )
+            )
+          )}
+       {['Accepted', 'Processing', 'Ready for Collection'].includes(
+  order.status
+) &&
+  button('✕ Cancel Order', () => {
+    if (order.stockDeducted) {
+      setProducts((previous) =>
+        previous.map((product) => {
+          if (product.id !== order.productId) {
+            return product;
+          }
+
+          const restoredQuantity =
+            (product.quantity || 0) + order.quantity;
+
+          return {
+            ...product,
+            quantity: restoredQuantity,
+            availability:
+              restoredQuantity === 0
+                ? 'Out of Stock'
+                : restoredQuantity <= 5
+                  ? 'Limited Stock'
+                  : 'In Stock',
+          };
+        })
+      );
+    }
+
+    setOrders((previous) =>
+      previous.map((item) =>
+        item.id === order.id
+          ? {
+              ...item,
+              status: 'Cancelled',
+              stockDeducted: false,
+            }
+          : item
+      )
+    );
+
+    showNotice(
+      'Order Cancelled',
+      'The order was cancelled and deducted stock was restored.'
+    );
+  })
+} 
+      </View>
+    ))
+)}
+
+{button(
+  'Back to Dashboard',
+  () => goTo('dashboard'),
+  true
+)}
+
+  </ScrollView>
+) : screen === 'orderHistory' ? (
+  <ScrollView contentContainerStyle={styles.page}>
+    {heading(
+      'Order History',
+      'Your completed and cancelled orders.'
+    )}
+
+    {orders
+      .filter((order) => {
+        const isBuyer =
+          (currentUser?.type || accountType) === 'Buyer';
+
+        const historical = [
+          'Completed',
+          'Cancelled',
+          'Rejected',
+        ].includes(order.status);
+
+        return isBuyer
+          ? historical &&
+              order.buyer ===
+                (currentUser?.name || 'ZimMarket Buyer')
+          : historical &&
+              order.seller ===
+                (currentUser?.business ||
+                  currentUser?.name ||
+                  'ZimMarket Seller');
+      })
+      .map((order) => (
+        <View
+          key={order.id}
+          style={{
+            backgroundColor: '#FFFFFF',
+            padding: 15,
+            borderRadius: 14,
+            marginBottom: 14,
+            elevation: 2,
+          }}
+        >
+          <Text style={styles.productName}>
+            {order.product}
+          </Text>
+
+          <Text style={styles.accountDetail}>
+            Buyer: {order.buyer}
+          </Text>
+
+          <Text style={styles.accountDetail}>
+            Seller: {order.seller}
+          </Text>
+
+          <Text style={styles.accountDetail}>
+            Quantity: {order.quantity}
+          </Text>
+
+          <Text style={styles.accountDetail}>
+            Fulfilment: {order.fulfilment}
+          </Text>
+
+          <Text style={styles.accountDetail}>
+            Date: {new Date(order.createdAt).toLocaleDateString()}
+          </Text>
+
+          <Text style={{
+            marginTop: 10,
+            fontWeight: 'bold',
+            color: order.status === 'Completed'
+              ? '#16834A'
+              : order.status === 'Cancelled'
+                ? '#D32F2F'
+                : '#C58B00',
+          }}>
+            Status: {order.status}
+          </Text>
+        </View>
+      ))}
+
+    {button(
+      '⬅️ Back',
+      () => goTo(
+        (currentUser?.type || accountType) === 'Buyer'
+          ? 'myOrders'
+          : 'orders'
+      ),
+      true
+    )}
+  </ScrollView>
+) : screen === 'myOrders' ? (
+  <ScrollView contentContainerStyle={styles.page}>
+    {heading(
+      'My Orders',
+      'Track your purchases and order progress.'
+    )}
+        {button(
+      '📜 View Order History',
+      () => goTo('orderHistory'),
+      true
+    )}
+
+    {orders.filter(
+      (order) =>
+        order.buyer ===
+        (currentUser?.name || 'ZimMarket Buyer')
+    ).length === 0 ? (
+      <View style={styles.emptyState}>
+        <Text style={styles.emptyEmoji}>📦</Text>
+        <Text style={styles.emptyTitle}>
+          No orders yet
+        </Text>
+        <Text style={styles.emptyDescription}>
+          Orders you place with ZimMarket businesses will appear here.
+        </Text>
+      </View>
+    ) : (
+      orders
+        .filter(
+          (order) =>
+            order.buyer ===
+            (currentUser?.name || 'ZimMarket Buyer')
+        )
+        .map((order) => (
+          <View
+            key={order.id}
+            style={{
+              backgroundColor: '#FFFFFF',
+              padding: 15,
+              borderRadius: 14,
+              marginBottom: 14,
+              elevation: 2,
+            }}
+          >
+            <Text style={styles.productName}>
+              {order.product}
+            </Text>
+
+            <Text style={styles.accountDetail}>
+              Seller: {order.seller}
+            </Text>
+
+            <Text style={styles.accountDetail}>
+              Quantity: {order.quantity}
+            </Text>
+
+            <Text style={styles.accountDetail}>
+              Unit Price: US${order.unitPrice}
+            </Text>
+
+            <Text style={styles.accountDetail}>
+              Fulfilment: {order.fulfilment}
+            </Text>
+
+            <Text
+              style={{
+                marginTop: 10,
+                fontWeight: 'bold',
+                color:
+                  order.status === 'Completed'
+                    ? '#16834A'
+                    : order.status === 'Cancelled'
+                      ? '#D32F2F'
+                      : '#C58B00',
+              }}
+            >
+              Order Status: {order.status}
+            </Text>
+          </View>
+        ))
+    )}
+
+    {button(
+      'Continue Shopping',
+      () => goTo('home'),
+      true
+    )}
+
+    {button(
+      'Back to Profile',
+      () => goTo('profile')
+    )}
+  </ScrollView>
+) : screen === 'messages' ? (
         <ScrollView contentContainerStyle={styles.page}>
           {heading(
             'Messages & Enquiries',
@@ -2587,10 +3499,56 @@ letterSpacing: 0.2,
     },
   ]}
 >
-  Products by This Business
+  Products by This Business (
+{marketplaceProducts.filter(
+  (product) => product.seller === viewedBusiness?.seller
+).length}
+)
 </Text>
-
-{marketplaceProducts
+<TouchableOpacity
+  onPress={() => setScreen('businessProducts')}
+  style={{
+    alignSelf: 'flex-end',
+    marginBottom: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    backgroundColor: '#EAF4ED',
+    borderRadius: 20,
+  }}
+>
+  <Text
+    style={{
+      color: '#16834A',
+      fontWeight: 'bold',
+      fontSize: 13,
+    }}
+  >
+    View All Products →
+  </Text>
+</TouchableOpacity>
+    <View
+  style={{
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  }}
+>
+{marketplaceProducts.filter(
+  (product) => product.seller === viewedBusiness?.seller
+).length === 0 ? (
+  <Text
+    style={{
+      textAlign: 'center',
+      color: '#68756E',
+      fontSize: 14,
+      paddingVertical: 25,
+      width: '100%',
+    }}
+  >
+    No products listed yet.
+  </Text>
+) : (
+  marketplaceProducts
   .filter(
     (product) =>
       product.seller === viewedBusiness?.seller
@@ -2602,6 +3560,7 @@ letterSpacing: 0.2,
   styles.productCard,
   {
     padding: 12,
+    width: '48%',
     marginBottom: 14,
     borderRadius: 14,
     backgroundColor: '#FFFFFF',
@@ -2658,8 +3617,10 @@ letterSpacing: 0.2,
         {product.category}
       </Text>
     </TouchableOpacity>
-  ))}
-
+  ))
+)}
+</View>
+    
 {marketplaceProducts.filter(
   (product) =>
     product.seller === viewedBusiness?.seller
@@ -2678,6 +3639,217 @@ letterSpacing: 0.2,
   () => goTo('product'),
   true
 )}
+  </ScrollView>
+) : screen === 'businessProducts' ? (
+  <ScrollView contentContainerStyle={styles.page}>
+    <TouchableOpacity
+      onPress={() => setScreen('businessProfile')}
+      style={{
+        alignSelf: 'flex-start',
+        paddingVertical: 10,
+      }}
+    >
+      <Text style={{ color: '#16834A', fontWeight: 'bold' }}>
+        ⬅️ Back to Business Profile
+      </Text>
+    </TouchableOpacity>
+
+    {heading(
+      'All Business Products',
+      `${viewedBusiness?.seller || 'Business'} catalogue.`
+    )}
+    <TextInput
+  value={search}
+  onChangeText={setSearch}
+  placeholder="Search this business's products..."
+  placeholderTextColor="#89958E"
+  style={{
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#DCE8DF',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 16,
+    fontSize: 14,
+  }}
+/>
+    <ScrollView
+  horizontal
+  showsHorizontalScrollIndicator={false}
+  style={{ marginBottom: 16 }}
+>
+  {[
+    { label: 'Newest First', value: 'newest' },
+    { label: 'Oldest First', value: 'oldest' },
+    { label: 'Price: Low to High', value: 'priceLow' },
+    { label: 'Price: High to Low', value: 'priceHigh' },
+  ].map((option) => (
+    <TouchableOpacity
+      key={option.value}
+      onPress={() => setSortOption(option.value)}
+      style={{
+        paddingVertical: 9,
+        paddingHorizontal: 13,
+        borderRadius: 20,
+        marginRight: 8,
+        backgroundColor:
+          sortOption === option.value ? '#16834A' : '#EAF4ED',
+      }}
+    >
+      <Text
+        style={{
+          color:
+            sortOption === option.value ? '#FFFFFF' : '#16834A',
+          fontWeight: 'bold',
+          fontSize: 12,
+        }}
+      >
+        {option.label}
+      </Text>
+    </TouchableOpacity>
+  ))}
+</ScrollView>
+
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        justifyContent: 'space-between',
+      }}
+    >
+      {marketplaceProducts.filter(
+        (product) =>
+  product.seller === viewedBusiness?.seller &&
+  (
+    product.name?.toLowerCase().includes(search.trim().toLowerCase()) ||
+    product.category?.toLowerCase().includes(search.trim().toLowerCase())
+  )
+      ).length === 0 ? (
+        <Text
+          style={{
+            textAlign: 'center',
+            color: '#68756E',
+            width: '100%',
+            paddingVertical: 25,
+          }}
+        >
+         {search.trim()
+  ? 'No products found. Try another search.'
+  : 'No products listed yet.'} 
+        </Text>
+      ) : (
+        marketplaceProducts
+          .filter(
+  (product) =>
+    product.seller === viewedBusiness?.seller &&
+    (
+      product.name?.toLowerCase().includes(search.trim().toLowerCase()) ||
+      product.category?.toLowerCase().includes(search.trim().toLowerCase())
+    )
+          )
+          .sort((a, b) => {
+            if (sortOption === 'priceLow') {
+              return (
+                Number(String(a.price).replace(/[^0-9.]/g, '')) -
+                Number(String(b.price).replace(/[^0-9.]/g, ''))
+              );
+            }
+
+            if (sortOption === 'priceHigh') {
+              return (
+                Number(String(b.price).replace(/[^0-9.]/g, '')) -
+                Number(String(a.price).replace(/[^0-9.]/g, ''))
+              );
+            }
+
+            const dateA = a.createdAt || Number(a.id) || 0;
+            const dateB = b.createdAt || Number(b.id) || 0;
+
+            if (sortOption === 'oldest') {
+              return dateA - dateB;
+            }
+
+            return dateB - dateA;
+          })
+          .map((product) => (
+            <TouchableOpacity
+              key={product.id}
+              style={[
+                styles.productCard,
+                {
+                  width: '48%',
+                  padding: 12,
+                  marginBottom: 14,
+                  borderRadius: 14,
+                  backgroundColor: '#FFFFFF',
+                  elevation: 2,
+                },
+              ]}
+              onPress={() => {
+                setProductOpenedFromBusinessProfile(true);
+                setSelectedProduct(product);
+                setScreen('product');
+              }}
+            >
+              {product.image ? (
+                <Image
+                  source={{ uri: product.image }}
+                  style={{
+                    width: '100%',
+                    height: 150,
+                    borderRadius: 10,
+                    marginBottom: 10,
+                  }}
+                  resizeMode="cover"
+                />
+              ) : null}
+
+              <Text style={styles.productName}>
+                {product.name}
+              </Text>
+
+              <Text style={styles.productPrice}>
+                US${product.price}
+              </Text>
+
+              <Text style={styles.accountDetail}>
+                {product.category}
+              </Text>
+             <View
+  style={{
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 15,
+    backgroundColor:
+      (product.availability || 'In Stock') === 'Out of Stock'
+        ? '#FDEAEA'
+        : (product.availability || 'In Stock') === 'Limited Stock'
+          ? '#FFF3D6'
+          : '#EAF4ED',
+  }}
+>
+  <Text
+    style={{
+      fontSize: 10,
+      fontWeight: 'bold',
+      color:
+        (product.availability || 'In Stock') === 'Out of Stock'
+          ? '#C62828'
+          : (product.availability || 'In Stock') === 'Limited Stock'
+            ? '#A66A00'
+            : '#16834A',
+    }}
+  >
+    {product.availability || 'In Stock'}
+  </Text>
+</View> 
+            </TouchableOpacity>
+          ))
+      )}
+      </View>
   </ScrollView>
 ) : screen === 'profile' ? (
         <ScrollView contentContainerStyle={styles.page}>
@@ -2876,7 +4048,15 @@ letterSpacing: 0.2,
               )}
             </>
           )}
-
+          {(currentUser?.type || accountType) === 'Buyer' && (
+            <>
+              {button(
+                '📦 My Orders',
+                () => goTo('myOrders'),
+                true
+              )}
+            </>
+          )}
           {button(
             'Change Account Type',
             () => {
