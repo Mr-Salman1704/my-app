@@ -118,6 +118,7 @@ const [password, setPassword] = useState('');
 const [search, setSearch] = useState('');
 const [sortOption, setSortOption] = useState('newest');
 const [selectedCategory, setSelectedCategory] = useState('All');
+const [selectedLocation, setSelectedLocation] = useState('All locations');
 const [products, setProducts] = useState([]);
 const [stockQuantityInputs, setStockQuantityInputs] = useState({});
 const [favourites, setFavourites] = useState([]);
@@ -131,6 +132,7 @@ const [businessName, setBusinessName] = useState('');
 const [businessLocation, setBusinessLocation] = useState('');
 const [businessDescription, setBusinessDescription] = useState('');
 const [businessLogo, setBusinessLogo] = useState(null);
+const [isEditingBusinessProfile, setIsEditingBusinessProfile] = useState(true);
 const [productName, setProductName] = useState('');
 const [productPrice, setProductPrice] = useState('');
 const [productDescription, setProductDescription] = useState('');
@@ -397,17 +399,38 @@ location: 'Bulawayo',
 const marketplaceProducts = [...sampleProducts, ...products];
 
 const filteredProducts = marketplaceProducts.filter((product) => {
-const matchesSearch =
-product.name.toLowerCase().includes(search.toLowerCase()) ||
-product.category.toLowerCase().includes(search.toLowerCase()) ||
-product.seller.toLowerCase().includes(search.toLowerCase());
+  const matchesSearch =
+    product.name.toLowerCase().includes(search.toLowerCase()) ||
+    product.category.toLowerCase().includes(search.toLowerCase()) ||
+    product.seller.toLowerCase().includes(search.toLowerCase());
 
-const matchesCategory =
-  selectedCategory === 'All' ||
-  product.category === selectedCategory;
+  const matchesCategory =
+    selectedCategory === 'All' ||
+    product.category === selectedCategory;
 
-return matchesSearch && matchesCategory;
+ const mainLocations = [
+  'Harare',
+  'Bulawayo',
+  'Mutare',
+  'Gweru',
+  'Masvingo',
+  'Chitungwiza',
+  'Kwekwe',
+];
 
+const matchesLocation =
+  selectedLocation === 'All locations' ||
+  (
+    selectedLocation === 'Other locations'
+      ? !mainLocations.some(
+          (location) =>
+            (product.location || '').toLowerCase() ===
+            location.toLowerCase()
+        )
+      : (product.location || '').toLowerCase() ===
+        selectedLocation.toLowerCase()
+  );
+  return matchesSearch && matchesCategory && matchesLocation;
 });
 
 const goTo = (nextScreen) => {
@@ -1445,7 +1468,43 @@ entering={FadeIn.duration(180)}
                 </TouchableOpacity>
               ))}
             </ScrollView>
-
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 10 }}
+            >
+              {[
+                'All locations',
+                'Harare',
+                'Bulawayo',
+                'Mutare',
+                'Gweru',
+                'Masvingo',
+                'Chitungwiza',
+                'Kwekwe',
+                'Other locations',
+              ].map((location) => (
+                <TouchableOpacity
+                  key={location}
+                  style={[
+                    styles.categoryChip,
+                    selectedLocation === location &&
+                      styles.selectedCategoryChip,
+                  ]}
+                  onPress={() => setSelectedLocation(location)}
+                >
+                  <Text
+                    style={[
+                      styles.categoryChipText,
+                      selectedLocation === location &&
+                        styles.selectedCategoryChipText,
+                    ]}
+                  >
+                    {location}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
             <View style={styles.sectionHeadingRow}>
               <Text style={styles.sectionTitle}>
                 Products for You
@@ -1537,12 +1596,19 @@ entering={FadeIn.duration(180)}
                       </Text>
                      <View
   style={{
-    alignSelf: 'flex-start',
-    marginTop: 7,
-    marginBottom: 8,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 15,
+   alignSelf: 'flex-start',
+marginTop: 9,
+marginBottom: 9,
+paddingHorizontal: 11,
+paddingVertical: 6,
+borderRadius: 20,
+borderWidth: 1,
+borderColor:
+  (product.availability || 'In Stock') === 'Out of Stock'
+    ? '#F3CACA'
+    : (product.availability || 'In Stock') === 'Limited Stock'
+      ? '#F0DDAA'
+      : '#CDE5D3',
     backgroundColor:
       (product.availability || 'In Stock') === 'Out of Stock'
         ? '#FDEAEA'
@@ -1607,7 +1673,9 @@ entering={FadeIn.duration(180)}
               onPress={() => goTo('home')}
             >
               <Text style={styles.navEmoji}>🏠</Text>
-              <Text style={styles.navActiveText}>Home</Text>
+            <Text style={screen === 'home' ? styles.navActiveText : styles.navText}>
+  Home
+</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1621,7 +1689,15 @@ entering={FadeIn.duration(180)}
               }
             >
               <Text style={styles.navEmoji}>📦</Text>
-              <Text style={styles.navText}>Orders</Text>
+         <Text
+  style={
+    screen === 'myOrders' || screen === 'orders'
+      ? styles.navActiveText
+      : styles.navText
+  }
+>
+  Orders
+</Text> 
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1629,7 +1705,9 @@ entering={FadeIn.duration(180)}
               onPress={() => goTo('profile')}
             >
               <Text style={styles.navEmoji}>👤</Text>
-              <Text style={styles.navText}>My Profile</Text>
+          <Text style={screen === 'profile' ? styles.navActiveText : styles.navText}>
+  My Profile
+</Text> 
             </TouchableOpacity>
           </View>
         </View>
@@ -3901,36 +3979,44 @@ letterSpacing: 0.2,
       {currentUser?.businessDescription || businessDescription}
     </Text>
   ) : null}
-            {(currentUser?.type || accountType) !== 'Buyer' && (
-  <View style={{ marginTop: 12, width: '100%' }}>
-    <Text style={styles.accountDetail}>
+{(currentUser?.type || accountType) !== 'Buyer' && (
+  <View style={{ marginTop: 18, width: '100%' }}>
+    <Text style={{
+      fontSize: 13,
+      fontWeight: '800',
+      color: '#173D32',
+      textAlign: 'center',
+    }}>
       Business Profile Completion: {businessProfileCompletion}%
     </Text>
+
     <View style={{
-      height: 8,
-      backgroundColor: '#E0E0E0',
-      borderRadius: 10,
+      height: 10,
+      backgroundColor: '#E8EEE9',
+      borderRadius: 20,
       overflow: 'hidden',
-      marginTop: 6,
+      marginTop: 10,
     }}>
       <View style={{
         width: `${businessProfileCompletion}%`,
-        height: 8,
+        height: 10,
         backgroundColor: '#16834A',
-        borderRadius: 10,
+        borderRadius: 20,
       }} />
     </View>
-  <Text style={{
-  fontSize: 12,
-  color: '#666',
-  marginTop: 6,
-  textAlign: 'center',
-}}>
-  {businessProfileCompletion === 100
-    ? 'Your business profile is complete.'
-    : 'Add the missing details to complete your business profile.'}
-</Text>
-      </View>
+
+    <Text style={{
+      fontSize: 12,
+      color: '#66736B',
+      marginTop: 9,
+      textAlign: 'center',
+      lineHeight: 18,
+    }}>
+      {businessProfileCompletion === 100
+        ? 'Your business profile is complete.'
+        : 'Add the missing details to complete your business profile.'}
+    </Text>
+  </View>
 )}
 
             <View
@@ -3962,80 +4048,109 @@ letterSpacing: 0.2,
 
           {(currentUser?.type || accountType) !== 'Buyer' && (
             <>
-              <Text style={styles.detailLabel}>
-                Business name
-              </Text>
+            {isEditingBusinessProfile ? (
+  <>
+    <Text style={styles.detailLabel}>
+      Business Name
+    </Text>
+    {input(
+      'Enter business name',
+      businessName,
+      setBusinessName
+    )}
 
-              {input(
-  'Business name',
-  businessName,
-  setBusinessName
-)}
-              {input(
-  'Business location',
-  businessLocation,
-  setBusinessLocation
-)}
-              {input(
-  'Business description',
-  businessDescription,
-  setBusinessDescription
-)}
-              <TouchableOpacity
-  onPress={pickBusinessLogo}
-  style={{
-    backgroundColor: '#EAF4ED',
-    padding: 16,
-    borderRadius: 14,
-    alignItems: 'center',
-    marginBottom: 15,
-  }}
->
-  {businessLogo ? (
-    <Image
-      source={{ uri: businessLogo }}
+    <Text style={styles.detailLabel}>
+      Location
+    </Text>
+    {input(
+      'Enter business location',
+      businessLocation,
+      setBusinessLocation
+    )}
+
+    <Text style={styles.detailLabel}>
+      Description
+    </Text>
+    {input(
+      'Describe your business',
+      businessDescription,
+      setBusinessDescription
+    )}
+
+    <Text style={styles.detailLabel}>
+      Business Logo
+    </Text>
+
+    <TouchableOpacity
+      onPress={pickBusinessLogo}
       style={{
-        width: 100,
-        height: 100,
-        borderRadius: 50,
+        backgroundColor: '#EAF4ED',
+        padding: 16,
+        borderRadius: 14,
+        alignItems: 'center',
+        marginBottom: 15,
       }}
-    />
-  ) : (
-    <Text style={{ fontSize: 40 }}>🏪</Text>
-  )}
+    >
+      {businessLogo ? (
+        <Image
+          source={{ uri: businessLogo }}
+          style={{
+            width: 100,
+            height: 100,
+            borderRadius: 50,
+          }}
+        />
+      ) : (
+        <Text style={{ fontSize: 40 }}>🏪</Text>
+      )}
 
-  <Text
-    style={{
-      color: '#16834A',
-      fontWeight: 'bold',
-      marginTop: 8,
-    }}
-  >
-    {businessLogo ? 'Change Business Logo' : 'Add Business Logo'}
-  </Text>
-</TouchableOpacity>
-{button(
-  '💾 Save Business Profile',
-  () => {
-    setCurrentUser((previous) =>
-      previous
-        ? {
-            ...previous,
-          business: businessName.trim(),
-            businessLocation: businessLocation.trim(),
-            businessDescription: businessDescription.trim(),
-          businessLogo: businessLogo,
-          }
-        : null
-    );
+      <Text
+        style={{
+          color: '#16834A',
+          fontWeight: 'bold',
+          marginTop: 8,
+        }}
+      >
+        {businessLogo ? 'Change Business Logo' : 'Add Business Logo'}
+      </Text>
+    </TouchableOpacity>
 
-    Alert.alert(
-      'Profile Updated',
-'Your business name, location, description and logo have been updated.'
-    );
-  },
-  true
+    {button(
+      '💾 Save Business Profile',
+      () => {
+        setCurrentUser((previous) =>
+          previous
+            ? {
+                ...previous,
+                business: businessName.trim(),
+                businessLocation: businessLocation.trim(),
+                businessDescription: businessDescription.trim(),
+                businessLogo: businessLogo,
+              }
+            : null
+        );
+
+        setIsEditingBusinessProfile(false);
+
+        Alert.alert(
+          'Profile Updated',
+          'Your business profile has been saved.'
+        );
+      },
+      true
+    )}
+  </>
+) : (
+  <>
+    {button(
+      '✏️ Edit Profile',
+      () => setIsEditingBusinessProfile(true),
+      true
+    )}
+  </>
 )}
+
+             
               {button(
                 '📊 Business Dashboard',
                 () => goTo('dashboard'),
@@ -4242,30 +4357,39 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
 
-  button: {
-    minHeight: 51,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: '#D7DED8',
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 15,
-    paddingVertical: 13,
-    marginTop: 11,
+button: {
+  minHeight: 54,
+  borderRadius: 16,
+  borderWidth: 1,
+  borderColor: '#E2EAE3',
+  backgroundColor: '#FFFFFF',
+  alignItems: 'center',
+  justifyContent: 'center',
+  paddingHorizontal: 18,
+  paddingVertical: 14,
+  marginTop: 12,
+  elevation: 2,
+  shadowColor: '#000',
+  shadowOffset: {
+    width: 0,
+    height: 2,
   },
+  shadowOpacity: 0.05,
+  shadowRadius: 4,
+},
 
   primaryButton: {
     backgroundColor: '#F4C430',
     borderColor: '#F4C430',
   },
 
-  buttonText: {
-    fontSize: 15,
-    color: '#173D32',
-    fontWeight: '700',
-    textAlign: 'center',
-  },
+ buttonText: {
+  fontSize: 15,
+  color: '#173D32',
+  fontWeight: '800',
+  textAlign: 'center',
+  letterSpacing: 0.2,
+},
 
   primaryButtonText: {
     color: '#173D32',
@@ -4315,6 +4439,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginBottom: 13,
   },
+    marketplaceSearch: {
+    minHeight: 56,
+    borderWidth: 1.5,
+    borderColor: '#D5E5D9',
+    borderRadius: 18,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    color: '#173D32',
+    fontSize: 14,
+    marginBottom: 22,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 5,
+  },
 
   accountCard: {
     flexDirection: 'row',
@@ -4347,12 +4488,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
 
-  accountDetail: {
-    color: '#737D76',
-    fontSize: 12,
-    lineHeight: 18,
-    marginTop: 4,
-  },
+accountDetail: {
+  color: '#66736B',
+  fontSize: 13,
+  lineHeight: 21,
+  marginTop: 5,
+  textAlign: 'center',
+},
 
   checkmark: {
     color: '#C59A13',
@@ -4407,10 +4549,11 @@ const styles = StyleSheet.create({
   },
 
   homeContent: {
-    padding: 18,
-    paddingBottom: 30,
+    paddingHorizontal: 18,
+    paddingTop: 22,
+    paddingBottom: 40,
   },
-
+  
   marketplaceTitle: {
     color: '#173D32',
     fontSize: 23,
@@ -4442,21 +4585,26 @@ const styles = StyleSheet.create({
     color: '#737D76',
     fontSize: 12,
   },
-
   categoryChip: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#E0E5DF',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginRight: 8,
-    marginBottom: 7,
+    borderColor: '#DCE8DF',
+    borderRadius: 25,
+    paddingHorizontal: 17,
+    paddingVertical: 11,
+    marginRight: 9,
+    marginBottom: 9,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 3,
   },
 
   selectedCategoryChip: {
-    backgroundColor: '#123B32',
-    borderColor: '#123B32',
+    backgroundColor: '#16834A',
+    borderColor: '#16834A',
+    elevation: 2,
   },
 
   categoryChipText: {
@@ -4564,52 +4712,66 @@ editorCancelButtonText: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginTop: 8,
   },
-
-  productCard: {
-    width: '48%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    overflow: 'hidden',
-    marginBottom: 13,
-    borderWidth: 1,
-    borderColor: '#E8EBE6',
+  
+ productCard: {
+  width: '48%',
+  backgroundColor: '#FFFFFF',
+  borderRadius: 18,
+  overflow: 'hidden',
+  marginBottom: 16,
+  borderWidth: 1,
+  borderColor: '#E8EEE9',
+  elevation: 3,
+  shadowColor: '#000',
+  shadowOffset: {
+    width: 0,
+    height: 2,
   },
+  shadowOpacity: 0.07,
+  shadowRadius: 5,
+},
+productCardImage: {
+  width: '100%',
+  height: 145,
+  resizeMode: 'cover',
+},
 
-  productCardImage: {
-    width: '100%',
-    height: 115,
-    resizeMode: 'cover',
-  },
-
-  productImagePlaceholder: {
-    height: 115,
-    backgroundColor: '#EAF0E9',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
+productImagePlaceholder: {
+  height: 145,
+  backgroundColor: '#F0F5F1',
+  alignItems: 'center',
+  justifyContent: 'center',
+},
+  
   productEmoji: {
     fontSize: 43,
   },
+productInfo: {
+  padding: 13,
+  paddingTop: 14,
+  paddingBottom: 15,
+},
 
-  productInfo: {
-    padding: 11,
-  },
+ productName: {
+  color: '#173D32',
+  fontSize: 15,
+  fontWeight: '800',
+  lineHeight: 21,
+  minHeight: 42,
+  marginBottom: 4,
+},
 
-  productName: {
-    color: '#173D32',
-    fontSize: 13,
-    fontWeight: '800',
-    minHeight: 34,
-  },
-
-  productPrice: {
-    color: '#B38706',
-    fontSize: 16,
-    fontWeight: '900',
-    marginTop: 7,
-  },
+productPrice: {
+  color: '#A87900',
+  fontSize: 18,
+  fontWeight: '900',
+  marginTop: 5,
+  marginBottom: 5,
+  letterSpacing: 0.2,
+},
 
   productSeller: {
     color: '#69766D',
@@ -4688,33 +4850,43 @@ editorCancelButtonText: {
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#E4E8E2',
-    paddingTop: 10,
-    paddingBottom: 10,
+    borderTopColor: '#E8EEE9',
+    paddingTop: 12,
+    paddingBottom: 12,
+    paddingHorizontal: 8,
+    elevation: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
   },
 
   navItem: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minWidth: 52,
-  },
+  alignItems: 'center',
+  justifyContent: 'center',
+  minWidth: 80,
+  paddingVertical: 5,
+  borderRadius: 14,
+},
 
-  navEmoji: {
-    fontSize: 20,
-  },
+navEmoji: {
+  fontSize: 23,
+  marginBottom: 2,
+},
 
-  navText: {
-    color: '#737D76',
-    fontSize: 10,
-    marginTop: 4,
-  },
+ navText: {
+  color: '#7A8580',
+  fontSize: 11,
+  fontWeight: '600',
+  marginTop: 4,
+},
 
-  navActiveText: {
-    color: '#123B32',
-    fontSize: 10,
-    fontWeight: '900',
-    marginTop: 4,
-  },
+ navActiveText: {
+  color: '#16834A',
+  fontSize: 11,
+  fontWeight: '900',
+  marginTop: 4,
+},
 
   bottomSpacing: {
     height: 15,
@@ -4781,56 +4953,78 @@ editorCancelButtonText: {
     flex: 1,
   },
 
-  dashboardCard: {
-    backgroundColor: '#123B32',
-    borderRadius: 17,
-    padding: 23,
-    alignItems: 'center',
-    marginBottom: 18,
+dashboardCard: {
+  backgroundColor: '#17483B',
+  borderRadius: 22,
+  paddingVertical: 26,
+  paddingHorizontal: 20,
+  alignItems: 'center',
+  marginBottom: 20,
+  elevation: 4,
+  shadowColor: '#000',
+  shadowOffset: {
+    width: 0,
+    height: 3,
   },
+  shadowOpacity: 0.12,
+  shadowRadius: 7,
+},
 
   dashboardEmoji: {
     fontSize: 40,
     marginBottom: 9,
   },
 
-  dashboardTitle: {
-    color: '#173D32',
-    fontSize: 19,
-    fontWeight: '900',
-    textAlign: 'center',
-    marginBottom: 5,
-  },
+dashboardTitle: {
+  color: '#173D32',
+  fontSize: 22,
+  fontWeight: '900',
+  textAlign: 'center',
+  marginBottom: 8,
+  letterSpacing: 0.3,
+},
 
   statsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 12,
   },
-
-  statCard: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5EAE3',
-    borderRadius: 12,
-    width: '31%',
-    alignItems: 'center',
-    paddingVertical: 16,
-    paddingHorizontal: 4,
+statCard: {
+  backgroundColor: '#FFFFFF',
+  borderWidth: 1,
+  borderColor: '#E7EEE8',
+  borderRadius: 17,
+  width: '31%',
+  alignItems: 'center',
+  justifyContent: 'center',
+  paddingVertical: 20,
+  paddingHorizontal: 5,
+  elevation: 3,
+  shadowColor: '#000',
+  shadowOffset: {
+    width: 0,
+    height: 2,
   },
+  shadowOpacity: 0.07,
+  shadowRadius: 5,
+},
 
-  statNumber: {
-    color: '#B38706',
-    fontSize: 22,
-    fontWeight: '900',
-  },
+statNumber: {
+  color: '#16834A',
+  fontSize: 26,
+  fontWeight: '900',
+  letterSpacing: 0.3,
+  marginBottom: 4,
+},
 
   statLabel: {
-    color: '#69766D',
-    fontSize: 10,
-    marginTop: 5,
-    textAlign: 'center',
-  },
+  color: '#66736B',
+  fontSize: 11,
+  fontWeight: '700',
+  marginTop: 5,
+  textAlign: 'center',
+  letterSpacing: 0.2,
+},
 
   fieldLabel: {
     color: '#173D32',
@@ -4867,41 +5061,56 @@ editorCancelButtonText: {
     lineHeight: 18,
   },
 
-  profileCard: {
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E5EAE3',
-    borderRadius: 17,
-    padding: 23,
-    marginBottom: 22,
+ profileCard: {
+  alignItems: 'center',
+  backgroundColor: '#FFFFFF',
+  borderWidth: 1,
+  borderColor: '#E8EEE9',
+  borderRadius: 22,
+  paddingVertical: 28,
+  paddingHorizontal: 22,
+  marginBottom: 24,
+  elevation: 3,
+  shadowColor: '#000',
+  shadowOffset: {
+    width: 0,
+    height: 3,
   },
+  shadowOpacity: 0.07,
+  shadowRadius: 8,
+},
 
   profileAvatar: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
-    backgroundColor: '#EAF0E9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 13,
-  },
+  width: 96,
+  height: 96,
+  borderRadius: 48,
+  backgroundColor: '#F0F6F1',
+  borderWidth: 2,
+  borderColor: '#DCEADE',
+  alignItems: 'center',
+  justifyContent: 'center',
+  marginBottom: 16,
+  overflow: 'hidden',
+},
 
   profileAvatarText: {
     fontSize: 38,
   },
 
-  accountBadge: {
-backgroundColor: '#EAF4ED',
-    borderRadius: 20,
-    paddingHorizontal: 15,
-    paddingVertical: 7,
-    marginTop: 12,
-  },
+accountBadge: {
+  borderRadius: 30,
+  paddingHorizontal: 18,
+  paddingVertical: 8,
+  marginTop: 16,
+  borderWidth: 1,
+  borderColor: '#D5E8D9',
+  alignSelf: 'center',
+},
 
-  accountBadgeText: {
-    color: '#80620A',
-    fontWeight: '800',
-    fontSize: 12,
-  },
+ accountBadgeText: {
+  fontWeight: '800',
+  fontSize: 12,
+  letterSpacing: 0.5,
+  textTransform: 'uppercase',
+},
 });
