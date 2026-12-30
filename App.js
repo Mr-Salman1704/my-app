@@ -906,6 +906,7 @@ sellerDescription:
         product: product.name,
         seller: product.seller,
         message: 'New enquiry about ' + product.name,
+        createdAt: new Date().toISOString(),
       },
     ]);
 
@@ -1976,7 +1977,7 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
 
               <View
   style={{
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#FAFCFA',
     padding: 16,
     borderRadius: 14,
     marginBottom: 20,
@@ -1987,7 +1988,7 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
   <Text
     style={{
       color: '#123B32',
-      fontSize: 17,
+      fontSize: 18,
       fontWeight: 'bold',
       marginBottom: 14,
     }}
@@ -1995,23 +1996,134 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
     Seller Information
   </Text>
 
-  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-    <Text style={{ fontSize: 27, marginRight: 12 }}>🏪</Text>
+  <View
+style={{
+  flexDirection: 'row',
+  alignItems: 'flex-start',
+  marginBottom: 4,
+}}
+>
+{selectedProduct.sellerLogo ? (
+ <Image
+  source={{ uri: selectedProduct.sellerLogo }}
+  style={{
+    width: 100,
+height: 100,
+borderRadius: 50,
+    marginRight: 22,
+    backgroundColor: '#EAF4ED',
+    borderWidth: 2,
+    borderColor: '#DCEBE1',
+    elevation: 3,
+    shadowColor: '#000000',
+    shadowOffset: {
+      width: 0,
+      height: 2,
+    },
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+  }}
+/>
+) : (
+  <View
+    style={{
+  width: 84,
+height: 84,
+borderRadius: 42,
+marginRight: 22,
+      backgroundColor: '#EAF4ED',
+      borderWidth: 2,
+borderColor: '#DCEBE1',
+elevation: 3,
+shadowColor: '#000000',
+shadowOffset: {
+  width: 0,
+  height: 2,
+},
+shadowOpacity: 0.12,
+shadowRadius: 3,
+      alignItems: 'center',
+      justifyContent: 'center',
+    }}
+  >
+    <Text style={{ fontSize: 27 }}>🏪</Text>
+  </View>
+)}
 
-    <View>
+   <View
+  style={{
+    flex: 1,
+    justifyContent: 'center',
+  }}
+>
       <Text style={{ color: '#7A8980', fontSize: 12 }}>
-        BUSINESS / SELLER
+     BUSINESS / SELLER NAME 
       </Text>
 
       <Text
         style={{
           color: '#123B32',
-          fontSize: 15,
+          fontSize: 18,
           fontWeight: 'bold',
+          marginBottom: 3,
         }}
       >
         {selectedProduct.seller}
       </Text>
+      <View
+  style={{
+    alignSelf: 'flex-start',
+    marginTop: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor:
+      selectedProduct.sellerType === 'Supplier'
+        ? '#EAF1FC'
+        : '#EAF4ED',
+  }}
+>
+  <Text
+    style={{
+      fontSize: 11,
+      fontWeight: 'bold',
+      color:
+        selectedProduct.sellerType === 'Supplier'
+          ? '#174EA6'
+          : '#16834A',
+    }}
+  >
+    {selectedProduct.sellerType === 'Supplier'
+      ? 'BUSINESS SUPPLIER'
+      : selectedProduct.sellerType === 'Retailer'
+        ? 'RETAIL BUSINESS'
+        : 'ZIMMARKET BUSINESS'}
+  </Text>
+</View>
+      <View
+  style={{
+    alignSelf: 'flex-start',
+    marginTop: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+    backgroundColor: '#EAF4ED',
+borderWidth: 1,
+borderColor: '#DCEBE1',
+    flexDirection: 'row',
+    alignItems: 'center',
+  }}
+>
+  <Text
+    style={{
+      fontSize: 11,
+      fontWeight: 'bold',
+      color: '#16834A',
+    }}
+  >
+    ✓ ZIMMARKET MEMBER
+  </Text>
+</View>
     </View>
   </View>
 
@@ -2023,53 +2135,168 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
     }}
   />
 
-  <Text style={{ color: '#58665F', fontSize: 14 }}>
-    📍 {selectedProduct.location}
-  </Text>
-</View>
-              <View
+<View
   style={{
-    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F2F8F4',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    marginTop: 4,
+  }}
+>
+  <Text style={{ fontSize: 20, marginRight: 10 }}>
+    📍
+  </Text>
+
+  <View>
+    <Text
+      style={{
+        color: '#7A8980',
+        fontSize: 11,
+        fontWeight: '600',
+      }}
+    >
+      BUSINESS LOCATION
+    </Text>
+
+    <Text
+      style={{
+        color: '#123B32',
+        fontSize: 14,
+        fontWeight: '600',
+        marginTop: 3,
+      }}
+    >
+      {selectedProduct.location}
+    </Text>
+  </View>
+</View>
+<TouchableOpacity
+  onPress={() => {
+    setViewedBusiness(selectedProduct);
+    goTo('businessProfile');
+  }}
+  style={{
+    alignSelf: 'flex-end',
     marginTop: 12,
-    marginBottom: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor:
-      (selectedProduct.availability || 'In Stock') === 'Out of Stock'
-        ? '#FDEAEA'
-        : (selectedProduct.availability || 'In Stock') === 'Limited Stock'
-          ? '#FFF3D6'
-          : '#EAF4ED',
+    paddingVertical: 6,
   }}
 >
   <Text
     style={{
+      color: '#16834A',
       fontSize: 13,
       fontWeight: 'bold',
-      color:
-        (selectedProduct.availability || 'In Stock') === 'Out of Stock'
-          ? '#C62828'
-          : (selectedProduct.availability || 'In Stock') === 'Limited Stock'
-            ? '#A66A00'
-            : '#16834A',
     }}
   >
-    ● {selectedProduct.availability || 'In Stock'}
+    View Business Profile →
   </Text>
+</TouchableOpacity>
 </View>
+           <View
+  style={{
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    marginBottom: 16,
+  }}
+>
+  <View
+    style={{
+      paddingHorizontal: 14,
+      paddingVertical: 9,
+      borderRadius: 20,
+      backgroundColor:
+        (selectedProduct.availability || 'In Stock') === 'Out of Stock'
+          ? '#FDEAEA'
+          : (selectedProduct.availability || 'In Stock') === 'Limited Stock'
+            ? '#FFF3D6'
+            : '#EAF4ED',
+    }}
+  >
+    <Text
+      style={{
+        fontSize: 13,
+        fontWeight: 'bold',
+        color:
+          (selectedProduct.availability || 'In Stock') === 'Out of Stock'
+            ? '#C62828'
+            : (selectedProduct.availability || 'In Stock') === 'Limited Stock'
+              ? '#A66A00'
+              : '#16834A',
+      }}
+    >
+      ● {selectedProduct.availability || 'In Stock'}
+    </Text>
+  </View>
 
+  {selectedProduct.quantity !== undefined && (
+    <Text
+      style={{
+        color: '#58665F',
+        fontSize: 14,
+        fontWeight: '600',
+      }}
+    >
+      {selectedProduct.quantity} available
+    </Text>
+  )}
+</View>
+              {(selectedProduct.availability === 'Limited Stock' ||
+  selectedProduct.availability === 'Out of Stock') && (
+  <View
+    style={{
+      backgroundColor:
+        selectedProduct.availability === 'Out of Stock'
+          ? '#FDEAEA'
+          : '#FFF3D6',
+      padding: 13,
+      borderRadius: 12,
+      marginBottom: 14,
+      borderWidth: 1,
+      borderColor:
+        selectedProduct.availability === 'Out of Stock'
+          ? '#F3C5C5'
+          : '#F0D99C',
+    }}
+  >
+    <Text
+      style={{
+        fontSize: 14,
+        fontWeight: 'bold',
+        color:
+          selectedProduct.availability === 'Out of Stock'
+            ? '#C62828'
+            : '#A66A00',
+      }}
+    >
+      {selectedProduct.availability === 'Out of Stock'
+        ? '⚠️ Sorry, this product is currently unavailable.'
+        : `⚠️ Hurry! Only ${selectedProduct.quantity} items left.`}
+    </Text>
+  </View>
+)}
               <TouchableOpacity
   onPress={() => sendMessage(selectedProduct)}
-  style={{
-    backgroundColor: '#16834A',
-    paddingVertical: 17,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-    elevation: 3,
-  }}
+style={{
+  backgroundColor: '#16834A',
+  paddingVertical: 17,
+  borderRadius: 14,
+  alignItems: 'center',
+  justifyContent: 'center',
+  marginBottom: 12,
+  elevation: 8,
+  shadowColor: '#000000',
+  shadowOffset: {
+    width: 0,
+    height: 3,
+  },
+  shadowOpacity: 0.18,
+  shadowRadius: 6,
+}}
 >
   <Text
     style={{
@@ -2095,26 +2322,35 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
   </Text>
 
   <Text style={{ marginBottom: 6, fontWeight: '600' }}>
-    Quantity
+    Quantity to order
   </Text>
 
-  <TextInput
-    value={orderQuantity}
-    onChangeText={(value) =>
-      setOrderQuantity(value.replace(/[^0-9]/g, ''))
-    }
-    keyboardType="numeric"
-    placeholder="Enter quantity"
-    style={{
-      backgroundColor: '#FFFFFF',
-      borderWidth: 1,
-      borderColor: '#CCCCCC',
-      borderRadius: 10,
-      padding: 12,
-      marginBottom: 12,
-    }}
-  />
+<TextInput
+  value={orderQuantity}
+  onChangeText={(value) =>
+    setOrderQuantity(value.replace(/[^0-9]/g, ''))
+  }
+  keyboardType="numeric"
+  placeholder="Enter quantity"
+  style={{
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CCCCCC',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 12,
+  }}
+/>
 
+<Text
+  style={{
+    color: '#58665F',
+    fontSize: 12,
+    marginBottom: 14,
+  }}
+>
+  Maximum available: {selectedProduct.quantity ?? 0} items
+</Text>
   <Text style={{ marginBottom: 8, fontWeight: '600' }}>
     Fulfilment Method
   </Text>
@@ -2150,12 +2386,20 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
 
   <TouchableOpacity
     onPress={() => placeOrder(selectedProduct)}
-    style={{
-      backgroundColor: '#16834A',
-      padding: 15,
-      borderRadius: 12,
-      alignItems: 'center',
-    }}
+  style={{
+  backgroundColor: '#16834A',
+  padding: 15,
+  borderRadius: 12,
+  alignItems: 'center',
+  elevation: 8,
+  shadowColor: '#000000',
+  shadowOffset: {
+    width: 0,
+    height: 3,
+  },
+  shadowOpacity: 0.30,
+  shadowRadius: 6,
+}}
   >
     <Text style={{ color: '#FFFFFF', fontWeight: 'bold', fontSize: 16 }}>
       Place Order
@@ -3388,6 +3632,18 @@ borderColor: selectedProductImageIndex === index ? '#16834A' : '#E0E7E1',
                   <Text style={styles.messageText}>
                     {message.message}
                   </Text>
+                  <Text
+  style={{
+    color: '#8A958E',
+    fontSize: 11,
+    marginTop: 7,
+    textAlign: 'right',
+  }}
+>
+  {message.createdAt
+    ? new Date(message.createdAt).toLocaleString()
+    : ''}
+</Text>
                 </View>
               </View>
             ))
@@ -4482,18 +4738,19 @@ button: {
     flex: 1,
   },
 
-  accountTitle: {
-    color: '#173D32',
-    fontSize: 15,
-    fontWeight: '800',
-  },
+ accountTitle: {
+  color: '#173D32',
+  fontSize: 16,
+  fontWeight: '800',
+  marginBottom: 3,
+},
 
 accountDetail: {
   color: '#66736B',
   fontSize: 13,
-  lineHeight: 21,
-  marginTop: 5,
-  textAlign: 'center',
+  lineHeight: 19,
+  marginTop: 4,
+  textAlign: 'left',
 },
 
   checkmark: {
@@ -4817,32 +5074,47 @@ productPrice: {
     fontSize: 19,
   },
 
-  emptyState: {
-    alignItems: 'center',
-    paddingVertical: 35,
-    paddingHorizontal: 18,
+emptyState: {
+  alignItems: 'center',
+  backgroundColor: '#FFFFFF',
+  paddingVertical: 40,
+  paddingHorizontal: 22,
+  borderRadius: 18,
+  marginTop: 12,
+  marginBottom: 20,
+  borderWidth: 1,
+  borderColor: '#E5EAE3',
+  elevation: 3,
+  shadowColor: '#000000',
+  shadowOffset: {
+    width: 0,
+    height: 2,
   },
+  shadowOpacity: 0.12,
+  shadowRadius: 5,
+}, 
 
-  emptyEmoji: {
-    fontSize: 43,
-    marginBottom: 12,
-  },
+emptyEmoji: {
+  fontSize: 50,
+  marginBottom: 16,
+},
 
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: '#173D32',
-    marginBottom: 7,
-  },
+emptyTitle: {
+  fontSize: 19,
+  fontWeight: '800',
+  color: '#173D32',
+  marginBottom: 9,
+},
 
-  emptyDescription: {
-    color: '#737D76',
-    textAlign: 'center',
-    lineHeight: 21,
-    fontSize: 13,
-    marginTop: 6,
-    marginBottom: 15,
-  },
+emptyDescription: {
+  color: '#66736B',
+  textAlign: 'center',
+  lineHeight: 22,
+  fontSize: 14,
+  marginTop: 6,
+  marginBottom: 15,
+  paddingHorizontal: 8,
+},
 
   bottomNav: {
     flexDirection: 'row',
@@ -5034,32 +5306,41 @@ statNumber: {
     marginBottom: 9,
   },
 
-  messageCard: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 13,
-    padding: 15,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E5EAE3',
+ messageCard: {
+  flexDirection: 'row',
+  alignItems: 'flex-start',
+  backgroundColor: '#FFFFFF',
+  borderRadius: 16,
+  padding: 17,
+  marginBottom: 14,
+  borderWidth: 1,
+  borderColor: '#E5EAE3',
+  elevation: 3,
+  shadowColor: '#000000',
+  shadowOffset: {
+    width: 0,
+    height: 2,
   },
-
+  shadowOpacity: 0.12,
+  shadowRadius: 5,
+},
+  
   messageEmoji: {
-    fontSize: 26,
-    marginRight: 12,
-  },
+  fontSize: 28,
+  marginRight: 14,
+  marginTop: 2,
+},
 
   messageInfo: {
     flex: 1,
   },
 
-  messageText: {
-    color: '#737D76',
-    fontSize: 12,
-    marginTop: 6,
-    lineHeight: 18,
-  },
+messageText: {
+  color: '#46534B',
+  fontSize: 13,
+  marginTop: 8,
+  lineHeight: 20,
+},
 
  profileCard: {
   alignItems: 'center',
